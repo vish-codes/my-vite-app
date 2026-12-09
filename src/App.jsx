@@ -49,7 +49,7 @@ function App() {
       setIsLoading(false);
       try {
         const response = await fetch(
-          "https://panorama-server-i79k.onrender.com/api/v1/allLaptops"
+          "https://panorama-server-i79k.onrender.com/api/v1/allLaptops",
         );
         if (!response.ok) {
           throw new Error("not ok");
@@ -73,7 +73,7 @@ function App() {
     // setIsLoading(true);
     try {
       const response = await fetch(
-        `https://panorama-server-i79k.onrender.com/api/v1/history/${getIdForHistory}`
+        `https://panorama-server-i79k.onrender.com/api/v1/history/${getIdForHistory}`,
       );
       if (!response.ok) {
         throw new Error("not ok");
@@ -101,7 +101,7 @@ function App() {
         {
           method: "DELETE",
           headers: { "Content-Type": "application/json", authorization: token },
-        }
+        },
       );
       if (!response.ok) {
         throw new Error("not ok");
@@ -131,7 +131,7 @@ function App() {
           method: "PUT",
           headers: { "Content-Type": "application/json", authorization: token },
           body: JSON.stringify(details),
-        }
+        },
       );
       if (!response.ok) {
         throw new Error("not ok");
@@ -159,7 +159,7 @@ function App() {
           method: "POST",
           headers: { "Content-Type": "application/json", authorization: token },
           body: JSON.stringify(details),
-        }
+        },
       );
       if (!response.ok) {
         throw new Error("not ok");
@@ -196,10 +196,12 @@ function App() {
         getLaptopIdsForHistory,
       }}
     >
-      <BrowserRouter future={{
-        v7_relativeSplatPath: true,
-        v7_startTransition: true
-      }}>
+      <BrowserRouter
+        future={{
+          v7_relativeSplatPath: true,
+          v7_startTransition: true,
+        }}
+      >
         <Routes>
           <Route index element={<Landing />} />
           <Route path="/login" element={<Login />} />

@@ -67,7 +67,7 @@ const ClientOnboarding = () => {
       const res = await fetch(
         import.meta.env.VITE_STATE === "DEV"
           ? `${import.meta.env.VITE_BASE_URL_DEV}/companies`
-          : `${import.meta.env.VITE_BASE_URL_PROD}/companies`
+          : `${import.meta.env.VITE_BASE_URL_PROD}/companies`,
       );
 
       const data = await res.json();
@@ -90,7 +90,9 @@ const ClientOnboarding = () => {
       const res = await fetch(API_URL);
       if (!res.ok) throw new Error("Failed to fetch clients");
       const data = await res.json();
-      setClients(data);
+      const sortedClients = [...(data || [])].sort((a, b) => b.id - a.id);
+
+      setClients(sortedClients);
     } catch (err) {
       toast.error(err.message || "Failed to fetch clients");
     } finally {
@@ -103,8 +105,7 @@ const ClientOnboarding = () => {
     if (!formData.name.trim()) errors.name = "Client name is required";
     if (!formData.address.trim()) errors.address = "Address is required";
     if (!formData.tax_rate.trim()) errors.tax_rate = "Tax rate is required";
-    if (!formData.company_id)
-      errors.company_id = "Company Name is required";
+    if (!formData.company_id) errors.company_id = "Company Name is required";
     if (formData.tax_rate !== "N/A") {
       if (!formData.gst_number.trim()) {
         errors.gst_number = "GST Number is required";
@@ -200,7 +201,7 @@ const ClientOnboarding = () => {
       toast.success(
         editingId
           ? "Client updated successfully!"
-          : "Client added successfully!"
+          : "Client added successfully!",
       );
     } catch (err) {
       toast.error(err.message || "Failed to save client");
@@ -231,7 +232,7 @@ const ClientOnboarding = () => {
     (client) =>
       client.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       client.company_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      client.tax_rate.toLowerCase().includes(searchQuery.toLowerCase())
+      client.tax_rate.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   const getCompanyName = (id) => {
@@ -311,28 +312,31 @@ const ClientOnboarding = () => {
       <LoaderOverlay isLoading={loading} message="Processing..." />
       <DashboardPdf />
 
-      <div className="max-w-7xl mx-auto p-4 md:p-8">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-slate-900 mb-2">
-            Client Management
-          </h1>
-          <p className="text-slate-600">
-            Manage and onboard your clients efficiently
-          </p>
-        </div>
+      <div className=" mx-auto p-4 md:p-8">
+        {/* Header */}
+        <div className={!showForm && !showPreview ? "mb-0" : "mb-8"}>
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-slate-900 mb-2">
+                Client Management
+              </h1>
 
-        {/* Add Client Button */}
-        {!showForm && !showPreview && (
-          <div className="flex justify-end mb-6">
-            <button
-              onClick={handleOpenForm}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow-md transition-colors"
-            >
-              <Plus className="h-5 w-5" />
-              Add Client
-            </button>
+              <p className="text-slate-600">
+                Manage and onboard your clients efficiently
+              </p>
+            </div>
+
+            {!showForm && !showPreview && (
+              <button
+                onClick={handleOpenForm}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow-md transition-colors"
+              >
+                <Plus className="h-5 w-5" />
+                Add Client
+              </button>
+            )}
           </div>
-        )}
+        </div>
 
         {showForm && (
           <div className="mb-8 bg-white rounded-lg shadow-md overflow-hidden">
@@ -637,14 +641,15 @@ const ClientOnboarding = () => {
               </p>
             </div>
             <div
-              className="ag-theme-quartz"
-              style={{ height: "500px", width: "100%" }}
+              className="ag-theme-quartz all-grid"
+              style={{ height: "395px", width: "100%" }}
             >
               <AgGridReact
                 rowData={filteredClients}
                 columnDefs={columnDefs}
                 pagination={true}
                 paginationPageSize={10}
+                paginationPageSizeSelector={[10, 20, 50, 100]}
                 rowSelection="single"
                 animateRows={true}
                 onGridReady={onGridReady}

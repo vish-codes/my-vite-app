@@ -1,7 +1,15 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Plus, Trash2, Pencil, DollarSign, Clock, User, Hash } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Pencil,
+  DollarSign,
+  Clock,
+  User,
+  Hash,
+} from "lucide-react";
 import { AgGridReact } from "ag-grid-react";
 import LoaderOverlay from "./LoaderOverlay";
 import toast, { Toaster } from "react-hot-toast";
@@ -20,6 +28,7 @@ const emptyEmployee = {
   overtime_amt: "",
   billing_method: "days",
   project_emp_code: "",
+  currency: "INR",
 };
 
 const emptyForm = {
@@ -28,6 +37,18 @@ const emptyForm = {
   project_employees: [emptyEmployee],
   active: true,
 };
+
+const currencies = [
+  { code: "INR", symbol: "₹", name: "Indian Rupee" },
+  // { code: "USD", symbol: "$", name: "US Dollar" },
+  // { code: "EUR", symbol: "€", name: "Euro" },
+  // { code: "GBP", symbol: "£", name: "British Pound" },
+  // { code: "AED", symbol: "د.إ", name: "UAE Dirham" },
+  // { code: "JPY", symbol: "¥", name: "Japanese Yen" },
+  // { code: "CAD", symbol: "C$", name: "Canadian Dollar" },
+  // { code: "AUD", symbol: "A$", name: "Australian Dollar" },
+  // { code: "SGD", symbol: "S$", name: "Singapore Dollar" },
+];
 
 // <CHANGE> Updated ActionCellRenderer to use icon buttons
 const ActionCellRenderer = ({ data, onEdit, onDelete }) => (
@@ -104,7 +125,9 @@ const ProjectOnboarding = () => {
       const res = await fetch(`${PROJECT_URI}/projects`);
       if (!res.ok) throw new Error("Failed to fetch projects");
       const data = await res.json();
-      setProjects(data);
+      const sortedProjects = [...(data || [])].sort((a, b) => b.id - a.id);
+
+      setProjects(sortedProjects);
     } catch (err) {
       toast.error(err.message || "Error fetching projects");
     } finally {
@@ -152,7 +175,7 @@ const ProjectOnboarding = () => {
 
   const handleRemoveEmployee = (index) => {
     const updatedEmployees = formData.project_employees.filter(
-      (_, i) => i !== index
+      (_, i) => i !== index,
     );
     setFormData({ ...formData, project_employees: updatedEmployees });
   };
@@ -207,6 +230,7 @@ const ProjectOnboarding = () => {
         overtime_amt: String(emp.overtime_amt || ""),
         billing_method: emp.billing_method || "days",
         project_emp_code: String(emp.project_emp_code || ""),
+        currency: emp.currency || "INR",
       }));
     } else if (project.emp_id && Array.isArray(project.emp_id)) {
       initialEmployees = project.emp_id.map((id) => ({
@@ -215,6 +239,7 @@ const ProjectOnboarding = () => {
         overtime_amt: String(project.overtime_amt || ""),
         billing_method: project.billing_method || "days",
         project_emp_code: "",
+        currency: project.currency || "INR",
       }));
     } else {
       initialEmployees = [emptyEmployee];
@@ -263,6 +288,7 @@ const ProjectOnboarding = () => {
           billing_amt: emp.billing_amt ? Number(emp.billing_amt) : 0,
           billing_method: emp.billing_method || "days",
           overtime_amt: emp.overtime_amt ? Number(emp.overtime_amt) : 0,
+          currency: emp.currency || "INR",
         })),
       };
 
@@ -287,7 +313,7 @@ const ProjectOnboarding = () => {
       toast.success(
         editingProjectId
           ? "Project updated successfully!"
-          : "Project created successfully!"
+          : "Project created successfully!",
       );
     } catch (err) {
       toast.error(err.message || "Failed to save project");
@@ -301,8 +327,9 @@ const ProjectOnboarding = () => {
   const StatusCellRenderer = ({ value }) => (
     <div className="flex items-center h-full">
       <span
-        className={`px-2 py-0.5 text-xs font-medium rounded-md ${value ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
-          }`}
+        className={`px-2 py-0.5 text-xs font-medium rounded-md ${
+          value ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+        }`}
       >
         {value ? "Active" : "Inactive"}
       </span>
@@ -361,29 +388,29 @@ const ProjectOnboarding = () => {
       <Toaster position="top-right" />
       <DashboardPdf />
 
-      <div className="max-w-6xl mx-auto p-4 md:p-6">
+      <div className=" mx-auto p-4 md:p-8">
         {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-semibold text-slate-900">
-            Project Management
-          </h1>
-          <p className="text-slate-500 text-sm mt-0.5">
-            Manage and onboard your projects
-          </p>
-        </div>
+        <div className={!showForm && !showPreview ? "mb-4" : "mb-8"}>
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-slate-900 mb-2">
+                Project Management
+              </h1>
 
-        {/* Add Button */}
-        {!showForm && !showPreview && (
-          <div className="flex justify-end mb-4">
-            <button
-              onClick={handleOpenForm}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-md shadow-sm transition-colors"
-            >
-              <Plus className="h-4 w-4" />
-              Add Project
-            </button>
+              <p className="text-slate-600">Manage and onboard your projects</p>
+            </div>
+
+            {!showForm && !showPreview && (
+              <button
+                onClick={handleOpenForm}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow-md transition-colors"
+              >
+                <Plus className="h-5 w-5" />
+                Add Project
+              </button>
+            )}
           </div>
-        )}
+        </div>
 
         {/* Delete Confirmation Modal */}
         {deleteId && (
@@ -442,10 +469,11 @@ const ProjectOnboarding = () => {
                       value={formData.name}
                       onChange={handleChange}
                       placeholder="Enter project name"
-                      className={`w-full px-2.5 py-1.5 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 transition ${validationErrors.name
+                      className={`w-full px-2.5 py-1.5 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 transition ${
+                        validationErrors.name
                           ? "border-red-400 bg-red-50"
                           : "border-slate-300 bg-white"
-                        }`}
+                      }`}
                     />
                     {validationErrors.name && (
                       <p className="text-red-500 text-xs mt-0.5">
@@ -463,10 +491,11 @@ const ProjectOnboarding = () => {
                       name="client_id"
                       value={formData.client_id}
                       onChange={handleChange}
-                      className={`w-full px-2.5 py-1.5 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 transition ${validationErrors.client_id
+                      className={`w-full px-2.5 py-1.5 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 transition ${
+                        validationErrors.client_id
                           ? "border-red-400 bg-red-50"
                           : "border-slate-300 bg-white"
-                        }`}
+                      }`}
                     >
                       <option value="">Select Client</option>
                       {clients.map((client) => (
@@ -544,13 +573,14 @@ const ProjectOnboarding = () => {
                                   handleEmployeeChange(
                                     index,
                                     "emp_id",
-                                    e.target.value
+                                    e.target.value,
                                   )
                                 }
-                                className={`w-full px-2 py-1.5 text-sm border rounded focus:outline-none focus:ring-1 focus:ring-blue-500 transition ${validationErrors[`emp_id_${index}`]
+                                className={`w-full px-2 py-1.5 text-sm border rounded focus:outline-none focus:ring-1 focus:ring-blue-500 transition ${
+                                  validationErrors[`emp_id_${index}`]
                                     ? "border-red-400 bg-red-50"
                                     : "border-slate-300 bg-white"
-                                  }`}
+                                }`}
                               >
                                 <option value="">Select</option>
                                 {employees.map((empOpt) => (
@@ -560,7 +590,7 @@ const ProjectOnboarding = () => {
                                     disabled={formData.project_employees.some(
                                       (item, i) =>
                                         i !== index &&
-                                        item.emp_id === String(empOpt.id)
+                                        item.emp_id === String(empOpt.id),
                                     )}
                                   >
                                     {empOpt.name}
@@ -588,13 +618,41 @@ const ProjectOnboarding = () => {
                                     handleEmployeeChange(
                                       index,
                                       "project_emp_code",
-                                      e.target.value
+                                      e.target.value,
                                     )
                                   }
                                   placeholder="Code"
                                   className="w-full pl-6 pr-2 py-1.5 text-sm border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 transition bg-white"
                                 />
                               </div>
+                            </div>
+
+                            {/* Currency */}
+                            <div className="flex-1 min-w-[120px]">
+                              <label className="block text-[10px] uppercase tracking-wide font-medium text-slate-500 mb-1">
+                                Currency
+                              </label>
+
+                              <select
+                                value={emp.currency}
+                                onChange={(e) =>
+                                  handleEmployeeChange(
+                                    index,
+                                    "currency",
+                                    e.target.value,
+                                  )
+                                }
+                                className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                              >
+                                {currencies.map((currency) => (
+                                  <option
+                                    key={currency.code}
+                                    value={currency.code}
+                                  >
+                                    {currency.symbol} - {currency.code}
+                                  </option>
+                                ))}
+                              </select>
                             </div>
 
                             {/* Billing Amount */}
@@ -604,24 +662,35 @@ const ProjectOnboarding = () => {
                               </label>
                               <div className="relative">
                                 <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-slate-500">
-                                  ₹
+                                  {
+                                    currencies.find(
+                                      (c) => c.code === emp.currency,
+                                    )?.symbol
+                                  }
                                 </span>
 
                                 <input
                                   type="number"
                                   value={emp.billing_amt}
                                   onChange={(e) =>
-                                    handleEmployeeChange(index, "billing_amt", e.target.value)
+                                    handleEmployeeChange(
+                                      index,
+                                      "billing_amt",
+                                      e.target.value < 0 ? 0 : e.target.value,
+                                    )
                                   }
                                   placeholder="0"
-                                  className={`w-full pl-6 pr-2 py-1.5 text-sm border rounded focus:outline-none focus:ring-1 focus:ring-blue-500 transition ${validationErrors[`billing_amt_${index}`]
+                                  className={`w-full pl-6 pr-2 py-1.5 text-sm border rounded focus:outline-none focus:ring-1 focus:ring-blue-500 transition ${
+                                    validationErrors[`billing_amt_${index}`]
                                       ? "border-red-400 bg-red-50"
                                       : "border-slate-300 bg-white"
-                                    }`}
+                                  }`}
                                 />
                               </div>
                               {validationErrors[`billing_amt_${index}`] && (
-                                <p className="text-red-500 text-[10px] mt-0.5">Required</p>
+                                <p className="text-red-500 text-[10px] mt-0.5">
+                                  Required
+                                </p>
                               )}
                             </div>
 
@@ -632,14 +701,22 @@ const ProjectOnboarding = () => {
                               </label>
                               <div className="relative">
                                 <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-slate-500">
-                                  ₹
+                                  {
+                                    currencies.find(
+                                      (c) => c.code === emp.currency,
+                                    )?.symbol
+                                  }
                                 </span>
 
                                 <input
                                   type="number"
                                   value={emp.overtime_amt}
                                   onChange={(e) =>
-                                    handleEmployeeChange(index, "overtime_amt", e.target.value)
+                                    handleEmployeeChange(
+                                      index,
+                                      "overtime_amt",
+                                      e.target.value < 0 ? 0 : e.target.value,
+                                    )
                                   }
                                   placeholder="0"
                                   className="w-full pl-6 pr-2 py-1.5 text-sm border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 transition bg-white"
@@ -661,13 +738,14 @@ const ProjectOnboarding = () => {
                                       handleEmployeeChange(
                                         index,
                                         "billing_method",
-                                        method
+                                        method,
                                       )
                                     }
-                                    className={`flex-1 px-1.5 py-1.5 text-[10px] font-medium capitalize transition-colors ${emp.billing_method === method
+                                    className={`flex-1 px-1.5 py-1.5 text-[10px] font-medium capitalize transition-colors ${
+                                      emp.billing_method === method
                                         ? "bg-blue-600 text-white"
                                         : "bg-white text-slate-600 hover:bg-slate-50"
-                                      }`}
+                                    }`}
                                   >
                                     {method === "month" ? "Month" : method}
                                   </button>
@@ -691,10 +769,11 @@ const ProjectOnboarding = () => {
                     onClick={() =>
                       setFormData({ ...formData, active: !formData.active })
                     }
-                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${formData.active
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                      formData.active
                         ? "bg-green-100 text-green-700 hover:bg-green-200"
                         : "bg-red-100 text-red-700 hover:bg-red-200"
-                      }`}
+                    }`}
                   >
                     {formData.active ? "Active" : "Inactive"}
                   </button>
@@ -791,7 +870,11 @@ const ProjectOnboarding = () => {
                           )}
                         </div>
                         <span className="text-slate-500 text-xs">
-                          ${emp.billing_amt}/{emp.billing_method}
+                          {
+                            currencies.find((c) => c.code === emp.currency)
+                              ?.symbol
+                          }
+                          {emp.billing_amt}/{emp.billing_method}
                         </span>
                       </div>
                     ))}
@@ -822,8 +905,8 @@ const ProjectOnboarding = () => {
         {!showForm && !showPreview && (
           <div className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
             <div
-              className="ag-theme-quartz"
-              style={{ height: "500px", width: "100%" }}
+              className="ag-theme-quartz all-grid"
+              style={{ height: "464px", width: "100%" }}
             >
               <AgGridReact
                 ref={gridApiRef}
@@ -831,6 +914,7 @@ const ProjectOnboarding = () => {
                 columnDefs={columnDefs}
                 pagination
                 paginationPageSize={10}
+                paginationPageSizeSelector={[10, 20, 50, 100]}
                 onGridReady={onGridReady}
                 overlayLoadingTemplate='<span class="ag-overlay-loading-center">Loading projects...</span>'
                 overlayNoRowsTemplate='<span class="ag-overlay-no-rows-center">No projects found</span>'
